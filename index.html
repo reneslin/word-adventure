@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>單字大冒險</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #1a1c23;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+        #game-container {
+            width: 100%;
+            max-width: 500px;
+            background-color: #242b35;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            box-sizing: border-box;
+            position: relative;
+            border: 2px solid #3a4454;
+        }
+        .level-select-container {
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .level-select-container select {
+            padding: 12px 15px;
+            font-size: 16px;
+            border-radius: 5px;
+            background-color: #15191e;
+            color: #f1c40f;
+            border: 1px solid #e74c3c;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+        }
+        .progress-container {
+            background-color: #15191e;
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #e74c3c;
+        }
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            font-size: 18px;
+            margin-bottom: 20px;
+            background: #15191e;
+            padding: 10px;
+            border-radius: 8px;
+        }
+        .battle-arena {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 150px;
+            margin-bottom: 20px;
+            background: linear-gradient(to bottom, #2c3e50, #0f2027);
+            border-radius: 10px;
+            padding: 10px 20px;
+            border: 1px solid #4a5768;
+        }
+        .character {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 45%;
+        }
+        .hp-bar {
+            width: 100%;
+            background-color: #c0392b;
+            height: 12px;
+            border-radius: 6px;
+            margin-top: 5px;
+            overflow: hidden;
+            border: 1px solid #fff;
+        }
+        .hp-fill {
+            height: 100%;
+            background-color: #27ae60;
+            transition: width 0.3s ease;
+        }
+        .avatar { font-size: 50px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5)); }
+        .monster-tip {
+            background: rgba(0,0,0,0.8);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 15px;
+            color: #f1c40f;
+            margin-bottom: 5px;
+            text-align: center;
+            width: 100%;
+            border: 1px solid #f39c12;
+        }
+        #answer-display {
+            font-size: 28px;
+            letter-spacing: 5px;
+            height: 40px;
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 2px dashed #e74c3c;
+            color: #f1c40f;
+            font-weight: bold;
+        }
+        .letter-pool {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            min-height: 90px;
+        }
+        .letter-btn {
+            background-color: #c0392b;
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            box-shadow: 0 4px #7f8c8d;
+            text-shadow: 1px 1px 2px black;
+        }
+        .letter-btn:active {
+            box-shadow: 0 1px #7f8c8d;
+            transform: translateY(3px);
+        }
+        .letter-btn:disabled {
+            background-color: #7f8c8d;
+            box-shadow: none;
+            transform: translateY(3px);
+            cursor: not-allowed;
+            opacity: 0.3;
+        }
+        .control-btns {
+            display: flex;
+            gap: 10px;
+        }
+        .action-btn {
+            flex: 1;
+            padding: 12px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px black;
+        }
+        #clear-btn { background-color: #d35400; color: white; }
+        #attack-btn { background-color: #27ae60; color: white; }
+        #msg {
+            text-align: center;
+            height: 24px;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: #242b35;
+            border: 3px solid #e74c3c;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            max-width: 400px;
+            width: 80%;
+            box-shadow: 0 0 30px #e74c3c;
+            animation: popUp 0.4s ease-out;
+        }
+        @keyframes popUp {
+            from { transform: scale(0.7); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .chest-icon { font-size: 70px; margin-bottom: 10px; }
+        .next-btn {
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 15px;
+            width: 100%;
+        }
+        
+        #start-overlay .modal-content {
+            border-color: #f1c40f;
+            box-shadow: 0 0 30px #f1c40f;
+        }
+
+        .input-group {
+            margin: 20px 0;
+            text-align: left;
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #f1c40f;
+            font-weight: bold;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border-radius: 5px;
+            border: 1px solid #4a5768;
+            background-color: #15191e;
+            color: white;
+            box-sizing: border-box;
+        }
+        .avatar-selector {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+        .avatar-option {
+            font-size: 35px;
+            padding: 8px 20px;
+            border: 2px solid #f1c40f;
+            border-radius: 10px;
+            background-color: #2c3e50;
+            box-shadow: 0 0 10px #f1c40f;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-overlay" class="modal-overlay">
+        <div class="modal-content">
+            <div class="chest-icon">🧙‍♂️⚔️🐲</div>
+            <h1 style="color: #f1c40f; margin: 10px 0;">單字大冒險</h1>
+            <p style="font-size: 16px; line-height: 1.6; color: #b2bec3;">準備好成為勇者擊殺魔物了嗎?踏上冒險吧!</p>
+            <button class="next-btn" style="background-color: #e67e22; letter-spacing: 2px;" onclick="showCharacterCreation()">出發</button>
+        </div>
+    </div>
+
+    <div id="character-overlay" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="border-color: #3498db; box-shadow: 0 0 30px #3498db;">
+            <h2 style="color: #3498db; margin-top: 0;">🛡️ 建立你的勇者角色</h2>
+            
+            <div class="input-group">
+                <label for="hero-name-input">角色名稱：</label>
+                <input type="text" id="hero-name-input" value="傳奇勇者" maxlength="10">
+            </div>
+
+            <div class="input-group">
+                <label>角色圖示：</label>
+                <div class="avatar-selector">
+                    <span class="avatar-option">🧙‍♂️</span>
+                </div>
+            </div>
+
+            <button class="next-btn" style="background-color: #3498db;" onclick="confirmCharacter()">誕生！開始冒險 ➔</button>
+        </div>
+    </div>
+
+    <h2>⚔️ 單字大冒險 ⚔️</h2>
+    
+    <div id="game-container">
+        <div class="level-select-container">
+            <select id="level-select" onchange="changeLevel()">
+                <option value="1">🌱 【第一層】迷霧原野 (基礎魔物)</option>
+                <option value="2">🌿 【第二層】幽暗古道 (進階夜襲)</option>
+                <option value="3">⚓ 【第三層】沉船遺蹟 (核心試煉)</option>
+                <option value="4">🌋 【第四層】熾熱熔岩 (極限衝刺)</option>
+                <option value="5">❄️ 【第五層】極寒凍原 (終極挑戰)</option>
+                <option value="6">👑 【第六層】虛空神殿 (深淵主宰)</option>
+            </select>
+        </div>
+
+        <div class="progress-container">
+            <span>🎯 當前探索度:</span>
+            <span style="font-weight: bold; color: #e74c3c;" id="progress-text">0 / 200</span>
+        </div>
+
+        <div class="status-bar">
+            <span>💰 金幣: <span id="gold">0</span></span>
+            <span>👾 總擊殺魔物: <span id="kills">0</span></span>
+        </div>
+
+        <div class="battle-arena">
+            <div class="character">
+                <div id="player-avatar" class="avatar">🧙‍♂️</div>
+                <div id="player-name">勇者 (玩家)</div>
+                <div class="hp-bar"><div id="player-hp" class="hp-fill" style="width: 100%;"></div></div>
+            </div>
+            
+            <div class="character">
+                <div id="monster-hint" class="monster-tip">提示加載中...</div>
+                <div id="monster-avatar" class="avatar">👾</div>
+                <div id="monster-name">未知的魔物</div>
+                <div class="hp-bar"><div id="monster-hp" class="hp-fill" style="width: 100%;"></div></div>
+            </div>
+        </div>
+
+        <div id="answer-display"></div>
+        <div class="letter-pool" id="letter-pool"></div>
+
+        <div class="control-btns">
+            <button id="clear-btn" class="action-btn" onclick="clearAnswer()">重填</button>
+            <button id="attack-btn" class="action-btn" onclick="checkAttack()">發動攻擊！</button>
+        </div>
+
+        <div id="msg"></div>
+    </div>
+
+    <div id="reward-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <div class="chest-icon">👑💎🎁</div>
+            <h2 style="color: #f1c40f; margin: 10px 0;">區域探索完成！</h2>
+            <p id="reward-desc" style="font-size: 16px; line-height: 1.5;"></p>
+            <button class="next-btn" onclick="goToNextLevel()">踏入下一層深淵 ➔</button>
+        </div>
+    </div>
+
+    <script>
+        const wordBank = [
+            { english: "zealous", chinese: "adj. 熱心的", level: 1 },
+            { english: "banana", chinese: "n. 香蕉", level: 1 },
+            { english: "quarter", chinese: "n. 四分之一", level: 1 },
+            { english: "yellow", chinese: "adj. 黃色的", level: 1 },
+            { english: "camera", chinese: "n. 相機", level: 1 },
+            { english: "window", chinese: "n. 窗戶", level: 1 },
+            { english: "about", chinese: "prep. 關於", level: 1 },
+            { english: "zero", chinese: "n. 零", level: 1 },
+            { english: "doctor", chinese: "n. 醫生", level: 1 },
+            { english: "valley", chinese: "n. 山谷", level: 1 },
+            { english: "jacket", chinese: "n. 夾克", level: 1 },
+            { english: "xenon", chinese: "n. 氙氣", level: 1 },
+            { english: "honest", chinese: "adj. 誠實的", level: 1 },
+            { english: "person", chinese: "n. 人", level: 1 },
+            { english: "umbrella", chinese: "n. 雨傘", level: 1 },
+            { english: "various", chinese: "adj. 各種各樣的", level: 6 },
+            { english: "weekly", chinese: "adj./adv. 每週的", level: 6 },
+            { english: "variety", chinese: "n. 多樣化/種類", level: 6 },
+            { english: "weed", chinese: "n. 雜草 v. 除草", level: 6 },
+            { english: "varied", chinese: "adj. 各式各樣的/變化的", level: 6 },
+            { english: "wedding", chinese: "n. 婚禮", level: 6 },
+            { english: "variable", chinese: "adj. 易變的 n. 變數", level: 6 },
+            { english: "warning", chinese: "n. 警告", level: 6 },
+            { english: "images", chinese: "n. 影像", level: 6 },
+            { english: "web", chinese: "n. 蜘蛛網/網路", level: 6 },
+            { english: "warning_sys", chinese: "n. 警告系統", level: 6 },
+            { english: "warmth", chinese: "n. 溫暖/熱情", level: 6 },
+            { english: "weather", chinese: "n. 天氣 v. 度過(難關)", level: 6 },
+            { english: "warehouse", chinese: "n. 倉庫", level: 6 },
+            { english: "wealthy", chinese: "adj. 富裕的", level: 6 },
+            { english: "wardrobe", chinese: "n. 衣櫃", level: 6 }
+        ];
+    </script>
+
+    <script>
+        let chosenAvatar = "🧙‍♂️"; 
+        let chosenName = "傳奇勇者";
+
+        const soundEffects = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+            playMonsterDeath() {
+                this.init();
+                if (!this.ctx || this.ctx.state === 'suspended') return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth'; 
+                osc.frequency.setValueAtTime(280, now);
+                osc.frequency.exponentialRampToValueAtTime(30, now + 0.35);
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.35);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.35);
+            },
+            playCoin() {
+                this.init();
+                if (!this.ctx || this.ctx.state === 'suspended') return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine'; 
+                osc.frequency.setValueAtTime(587.33, now); 
+                osc.frequency.setValueAtTime(880, now + 0.08); 
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            },
+            playWrongAnswer() {
+                this.init();
+                if (!this.ctx || this.ctx.state === 'suspended') return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth'; 
+                osc.frequency.setValueAtTime(150, now); 
+                osc.frequency.setValueAtTime(120, now + 0.12); 
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            }
+        };
+
+        function showCharacterCreation() {
+            soundEffects.init(); // 第一步：點擊出發時即初始化音效環境
+            document.getElementById('start-overlay').style.display = 'none';
+            document.getElementById('character-overlay').style.display = 'flex';
+        }
+
+        function confirmCharacter() {
+            soundEffects.init(); // 第二步：點擊誕生時再次確保解鎖音效
+            const nameInput = document.getElementById('hero-name-input').value.trim();
+            if (nameInput !== "") {
+                chosenName = nameInput;
+            }
+            document.getElementById('player-avatar').innerText = chosenAvatar;
+            document.getElementById('player-name').innerText = chosenName;
+            document.getElementById('character-overlay').style.display = 'none';
+            
+            // 關鍵修改：等到角色完全建立、使用者互動完成後，才正式初始化關卡與遊戲
+            changeLevel(); 
+        }
+
+        const monsterGen = {
+            prefixes: ["暴怒的", "劇毒的", "虛空的", "幽冥的", "煉獄的", "極寒的", "雷霆的", "失控的", "遠古的", "不滅的", "狂暴的", "機械的", "幻境的", "深淵的", "嗜血的", "詛咒的", "岩漿的", "風暴的", "黃金的", "暗黑的", "聖光的", "水晶的", "混沌的", "迷霧的", "鋼鐵的", "不朽的", "凋零的", "核心的", "時空的", "撕裂的"],
+            cores: [
+                { ava: "👾", name: "史萊姆" }, { ava: "🦅", name: "風暴鷹" }, { ava: "🧟", name: "腐屍皇" }, { ava: "🐉", name: "灰燼龍" }, { ava: "👹", name: "夜惡魔" },
+                { ava: "🐺", name: "狂暴狼" }, { ava: "👻", name: "流浪魂" }, { ava: "🦂", name: "冥毒蠍" }, { ava: "🦁", name: "奇美拉" }, { ava: "🔱", name: "古代兵器" },
+                { ava: "🕷️", name: "惡蜘蛛" }, { ava: "🦇", name: "吸血蝠" }, { ava: "🐍", name: "巨毒蟒" }, { ava: "Rex", name: "暴龍獸" }, { ava: "🦍", name: "金剛獸" },
+                { ava: "🦀", name: "巨螯蟹" }, { ava: "🐙", name: "章魚怪" }, { ava: "🐸", name: "蟾蜍精" }, { ava: "🐗", name: "野豬王" }, { ava: "🐝", name: "殺人蜂" },
+                { ava: "🦉", name: "夜行梟" }, { ava: "🦄", name: "獨角獸" }, { ava: "🦈", name: "深海鯊" }, { ava: "🦋", name: "幻蝶妖" }, { ava: "🦎", name: "變色龍" },
+                { ava: "🐌", name: "魔蝸牛" }, { ava: "🐭", name: "嚙齒怪" }, { ava: "🦊", name: "妖狐獸" }, { ava: "🐻", name: "裂地熊" }, { ava: "🐯", name: "劍齒虎" }
+            ],
+            suffixes: ["獸", "精", "怪", "魔", "王", "皇", "主宰", "領主", "使者", "傀儡"]
+        };
+
+        let globalMonsterPool = [];
+        function generateUniqueMonsterPool() {
+            globalMonsterPool = [];
+            let tempPool = [];
+            for (let p of monsterGen.prefixes) {
+                for (let c of monsterGen.cores) {
+                    for (let s of monsterGen.suffixes) {
+                        tempPool.push({ avatar: c.ava, name: p + c.name + s });
+                    }
+                }
+            }
+            for (let i = tempPool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [tempPool[i], tempPool[j]] = [tempPool[j], tempPool[i]];
+            }
+            globalMonsterPool = tempPool.slice(0, 1200);
+        }
+
+        let currentWord = null;
+        let playerMaxHp = 100, playerHp = 100;
+        let monsterMaxHp = 100, monsterHp = 100;
+        let gold = 0, kills = 0;
+        let currentAnswer = "";
+        let usedButtonIds = []; 
+        let levelWords = []; 
+        let maxLevelWordsCount = 200; 
+
+        function changeLevel() {
+            levelWords = []; 
+            initGame(true);  
+        }
+
+        function initGame(isNewLevel = false) {
+            if (globalMonsterPool.length === 0) {
+                generateUniqueMonsterPool();
+            }
+
+            if (playerHp <= 0) {
+                playerHp = playerMaxHp;
+                gold = Math.max(0, gold - 15); 
+                document.getElementById('gold').innerText = gold;
+                updateHpBar('player-hp', playerHp, playerMaxHp);
+                showMsg(`💀 ${chosenName}在營地復活了！`, "#e74c3c");
+            }
+
+            const currentSelectedLevel = parseInt(document.getElementById('level-select').value);
+
+            if (isNewLevel || levelWords.length === 0) {
+                levelWords = wordBank.filter(word => word.level === currentSelectedLevel);
+                maxLevelWordsCount = levelWords.length; 
+                if(levelWords.length === 0) {
+                    levelWords = [{ english: "adventure", chinese: "n. 冒險(預設)", level: currentSelectedLevel }];
+                    maxLevelWordsCount = 1;
+                }
+            }
+
+            const answeredCount = maxLevelWordsCount - levelWords.length;
+            document.getElementById('progress-text').innerText = `${answeredCount} / ${maxLevelWordsCount}`;
+
+            currentWord = levelWords[0];
+            const currentMonster = globalMonsterPool[kills % globalMonsterPool.length];
+            
+            document.getElementById('monster-hint').innerText = currentWord.chinese;
+            document.getElementById('monster-avatar').innerText = currentMonster.avatar;
+            document.getElementById('monster-name').innerText = `${currentMonster.name}`;
+            
+            monsterMaxHp = 50 + (currentWord.level * 25);
+            monsterHp = monsterMaxHp;
+            updateHpBar('monster-hp', monsterHp, monsterMaxHp);
+            
+            currentAnswer = "";
+            usedButtonIds = [];
+            document.getElementById('answer-display').innerText = "";
+            
+            generateLetterButtons(currentWord.english);
+        }
+
+        function generateLetterButtons(word) {
+            const pool = document.getElementById('letter-pool');
+            pool.innerHTML = "";
+            let letters = word.replace(/[^a-zA-Z]/g, "").split('');
+            
+            for (let i = letters.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [letters[i], letters[j]] = [letters[j], letters[i]];
+            }
+            
+            letters.forEach((letter, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'letter-btn';
+                btn.innerText = letter;
+                btn.id = `btn-${index}`;
+                btn.onclick = () => {
+                    soundEffects.init(); // 按下按鈕時順便再次啟動音效，雙重保險
+                    selectLetter(letter, `btn-${index}`);
+                };
+                pool.appendChild(btn);
+            });
+        }
+
+        function selectLetter(letter, btnId) {
+            currentAnswer += letter;
+            document.getElementById('answer-display').innerText = currentAnswer;
+            const btn = document.getElementById(btnId);
+            btn.disabled = true;
+            usedButtonIds.push(btnId);
+        }
+
+        function clearAnswer() {
+            currentAnswer = "";
+            document.getElementById('answer-display').innerText = "";
+            usedButtonIds.forEach(id => {
+                const btn = document.getElementById(id);
+                if(btn) btn.disabled = false;
+            });
+            usedButtonIds = [];
+        }
+
+        function checkAttack() {
+            const targetWord = currentWord.english.replace(/[^a-zA-Z]/g, "");
+            if (currentAnswer.length === 0) return;
+
+            if (currentAnswer.toLowerCase() === targetWord.toLowerCase()) {
+                monsterHp = 0; 
+                updateHpBar('monster-hp', monsterHp, monsterMaxHp);
+                showMsg("💥 攻擊成功！成功淨化深淵魔物！", "#27ae60");
+                
+                soundEffects.playMonsterDeath(); 
+                setTimeout(() => {
+                    soundEffects.playCoin();     
+                }, 380); 
+                
+                kills++;
+                const currentSelectedLevel = parseInt(document.getElementById('level-select').value);
+                gold += (currentSelectedLevel * 10); 
+                document.getElementById('gold').innerText = gold;
+                document.getElementById('kills').innerText = kills;
+
+                levelWords.shift(); 
+
+                const answeredCount = maxLevelWordsCount - levelWords.length;
+                document.getElementById('progress-text').innerText = `${answeredCount} / ${maxLevelWordsCount}`;
+
+                if (levelWords.length === 0) {
+                    setTimeout(triggerLevelComplete, 1200); 
+                } else {
+                    setTimeout(() => initGame(false), 1200);
+                }
+            } else {
+                playerHp -= 20; 
+                if (playerHp < 0) playerHp = 0;
+                updateHpBar('player-hp', playerHp, playerMaxHp);
+                showMsg("❌ 符文錯誤，遭受魔物反噬！", "#e74c3c");
+                
+                soundEffects.playWrongAnswer(); 
+                clearAnswer();
+                
+                if (playerHp <= 0) {
+                    setTimeout(() => initGame(false), 1500);
+                }
+            }
+        }
+
+        function triggerLevelComplete() {
+            const currentSelectedLevel = parseInt(document.getElementById('level-select').value);
+            const rewardGold = currentSelectedLevel * 500; 
+            gold += rewardGold;
+            document.getElementById('gold').innerText = gold;
+            
+            soundEffects.playCoin(); 
+
+            const selectEl = document.getElementById('level-select');
+            const currentSceneName = selectEl.options[selectEl.selectedIndex].text;
+
+            let descText = `你成功淨化了 ${currentSceneName} 的所有魔物，完全掌握了本關的核心符文！<br><br><b>💰 獲得通關傳奇寶箱：+${rewardGold} 金幣！</b>`;
+            
+            if (currentSelectedLevel === 6) {
+                descText = `🔥 史詩奇蹟！你已經完全征服了《單字大冒險》最高難度！<br>所有核心單字已全數烙印於你的靈魂中！你現在是至高無上的單字大師！<br><br><b>💰 終極深淵寶藏：+${rewardGold} 金幣！</b>`;
+                document.querySelector('.next-btn').innerText = "重回第一層深淵 ➔";
+            } else {
+                document.querySelector('.next-btn').innerText = `踏入下一層深淵 ➔`;
+            }
+
+            document.getElementById('reward-desc').innerHTML = descText;
+            document.getElementById('reward-modal').style.display = 'flex';
+        }
+
+        function goToNextLevel() {
+            soundEffects.init();
+            document.getElementById('reward-modal').style.display = 'none';
+            const selectEl = document.getElementById('level-select');
+            let currentSelectedLevel = parseInt(selectEl.value);
+
+            if (currentSelectedLevel < 6) {
+                selectEl.value = (currentSelectedLevel + 1).toString();
+            } else {
+                selectEl.value = "1";
+            }
+            changeLevel();
+        }
+
+        function updateHpBar(id, current, max) {
+            const prcnt = (current / max) * 100;
+            document.getElementById(id).style.width = prcnt + "%";
+        }
+
+        function showMsg(text, color) {
+            const msgDiv = document.getElementById('msg');
+            msgDiv.innerText = text;
+            msgDiv.style.color = color;
+        }
+
+        // 移除原有的 DOMContentLoaded 自動 changeLevel 執行，完全交由「確認角色」按鈕觸發
+    </script>
+</body>
+</html>
